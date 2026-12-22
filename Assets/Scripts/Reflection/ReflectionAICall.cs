@@ -42,6 +42,14 @@ public class ReflectionAICall : MonoBehaviour
     private bool emotionLoadFailed;
     private List<FallbackQuote> fallbackQuotes;
 
+    //The first run of the model takes seconds, so do it while gameplay is loading instead of mid-question
+    private async void Start()
+    {
+        await Awaitable.NextFrameAsync(); // let the scene draw first
+        if (this == null) return; // the scene was closed before the next frame
+        ClassifyAnswers(new List<CheckpointQuestionData> { new CheckpointQuestionData { answerText = "ok" } });
+    }
+
     public async Task<ReflectionFeedbackData> GenerateFeedbackAsync(
         List<CheckpointQuestionData> questions
     )
