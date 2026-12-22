@@ -14,6 +14,7 @@ public class ReflectionUIManager : MonoBehaviour
     public TMP_InputField reflectionInputField;
     public TMP_Text statusText; //loading/error message.
     public Button submitButton;
+    private Button saveButton;
     [Header("Player")]
     public PlayerController playerController;
 
@@ -31,7 +32,49 @@ public class ReflectionUIManager : MonoBehaviour
 
     private void Awake()
     {
+        BuildMissingControls();
         reflectionPanel.SetActive(false);
+    }
+
+    private const string SaveDraftName = "SaveDraftButton";
+
+    public TMP_Text StatusText => statusText;
+
+    // The Gameplay scene has no status line or Save Draft button, so make them from
+    // what is there. Anything assigned in the Inspector is used instead.
+    private void BuildMissingControls()
+    {
+        if (submitButton == null) return;
+        RectTransform submit = (RectTransform)submitButton.transform;
+
+        if (statusText == null)
+        {
+            var status = new GameObject("StatusText", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            RectTransform rect = status.rectTransform;
+            rect.SetParent(submit.parent, false);
+            rect.anchorMin = submit.anchorMin;
+            rect.anchorMax = submit.anchorMax;
+            rect.sizeDelta = new Vector2(Mathf.Max(600f, submit.rect.width * 3f), 40f);
+            rect.anchoredPosition = submit.anchoredPosition + new Vector2(0f, submit.rect.height * 0.5f + 28f);
+            status.alignment = TextAlignmentOptions.Center;
+            status.fontSize = 24f;
+            status.color = new Color(0.75f, 0.1f, 0.1f);
+            status.raycastTarget = false;
+            statusText = status;
+        }
+
+        if (submit.parent.Find(SaveDraftName) == null)
+        {
+            Button save = Instantiate(submitButton, submit.parent);
+            save.name = SaveDraftName;
+            save.onClick = new Button.ButtonClickedEvent(); // drop the copied Submit action
+            save.onClick.AddListener(SaveDraft);
+            TMP_Text label = save.GetComponentInChildren<TMP_Text>();
+            if (label != null) label.text = "Save Draft";
+            ((RectTransform)save.transform).anchoredPosition =
+                submit.anchoredPosition - new Vector2(submit.rect.width + 20f, 0f);
+            saveButton = save;
+        }
     }
 
     public void ShowReflection(string prompt, string savedAnswer = "")//added savedanswer to save players answer, just incase we want to allow users to repopen questions
@@ -129,6 +172,8 @@ public class ReflectionUIManager : MonoBehaviour
 
         if (submitButton != null)
             submitButton.interactable = !busy;
+        if (saveButton != null)
+            saveButton.interactable = !busy;
 
         if (statusText != null)
             statusText.text = busy ? "Saving..." : "";

@@ -77,57 +77,31 @@ public class AdminDashboardUI : MonoBehaviour
         contentEditorOverlay.SetActive(false);
         deleteConfirmationOverlay.SetActive(false);
 
-        LoadTestData();
+        LoadContent();
         ShowQuestions();
     }
 
-    private void LoadTestData()
+    private readonly AdminContentFiles files = new AdminContentFiles();
+
+    private void LoadContent()
     {
-        questions.Add(new AdminContentData
+        questions.Clear();
+        quotes.Clear();
+        if (!files.TryLoad(out string problem))
         {
-            id = "q001",
-            text = "How does social media affect your mood?",
-            details = "social media, emotions",
-            isOpeningQuestion = false
-        });
-
-        questions.Add(new AdminContentData
-        {
-            id = "q002",
-            text = "What is one healthy digital habit?",
-            details = "habits, wellness",
-            isOpeningQuestion = false
-        });
-
-        questions.Add(new AdminContentData
-        {
-            id = "q003",
-            text = "How often do you take breaks from technology?",
-            details = "screen time, balance",
-            isOpeningQuestion = false
-        });
-
-        questions.Add(new AdminContentData
-        {
-            id = "q004",
-            text = "What activities help you relax?",
-            details = "relaxation, wellness",
-            isOpeningQuestion = false
-        });
-
-        quotes.Add(new AdminContentData
-        {
-            id = "quote001",
-            text = "Small steps lead to meaningful change.",
-            details = "Sample quote"
-        });
-
-        quotes.Add(new AdminContentData
-        {
-            id = "quote002",
-            text = "Make time for what matters most.",
-            details = "Sample quote"
-        });
+            statusText.text = problem;
+            return;
+        }
+        foreach (QuestionDefinition q in files.Store.Bank.questions)
+            questions.Add(new AdminContentData
+            {
+                id = q.questionId,
+                text = q.questionText,
+                details = string.Join(", ", q.topicTags),
+                isOpeningQuestion = q.isOpeningQuestion
+            });
+        foreach (QuoteDefinition q in files.Store.Quotes)
+            quotes.Add(new AdminContentData { id = q.quoteId, text = q.quoteText, details = q.quotefrom });
     }
 
     public void ShowQuestions()
@@ -205,9 +179,10 @@ public class AdminDashboardUI : MonoBehaviour
         editorTitle.text =
             showingQuestions ? "Add Question" : "Add Quote";
 
-        idInput.interactable = true;
+        // Question IDs are numbered automatically; quote IDs are typed.
+        idInput.interactable = !showingQuestions;
 
-        idInput.text = "";
+        idInput.text = showingQuestions ? files.Store.NextQuestionId() : "";
         contentInput.text = "";
         detailsInput.text = "";
         openingQuestionToggle.isOn = false;
@@ -249,41 +224,30 @@ public class AdminDashboardUI : MonoBehaviour
             return;
         }
 
-        if (editingItem == null)
-        {
-            bool duplicate = CurrentList.Exists(
-                item => item.id == id);
+        bool opening = showingQuestions && openingQuestionToggle.isOn;
+        string error;
+        bool saved;
 
-            if (duplicate)
-            {
-                editorTitle.text = "ID already exists";
-                return;
-            }
-
-            CurrentList.Add(new AdminContentData
-            {
-                id = id,
-                text = text,
-                details = details,
-                isOpeningQuestion =
-                    showingQuestions &&
-                    openingQuestionToggle.isOn
-            });
-        }
+        if (showingQuestions)
+            saved = editingItem == null
+                ? files.Store.AddQuestion(text, details.Split(','), opening, out error)
+                : files.Store.EditQuestion(editingItem.id, text, details.Split(','), opening, out error);
         else
-        {
-            editingItem.text = text;
-            editingItem.details = details;
+            saved = editingItem == null
+                ? files.Store.AddQuote(id, text, details, out error)
+                : files.Store.EditQuote(editingItem.id, text, details, out error);
 
-            editingItem.isOpeningQuestion =
-                showingQuestions &&
-                openingQuestionToggle.isOn;
+        if (!saved || !files.TrySave(out error))
+        {
+            editorTitle.text = error;
+            return;
         }
 
         CloseEditor();
+        LoadContent();
         RefreshContent();
 
-        statusText.text = "Content saved successfully (test)";
+        statusText.text = "Saved";
     }
 
     public void CloseEditor()
@@ -311,12 +275,17 @@ public class AdminDashboardUI : MonoBehaviour
             return;
         }
 
-        CurrentList.Remove(deletingItem);
+        string error;
+        bool deleted = showingQuestions
+            ? files.Store.DeleteQuestion(deletingItem.id, out error)
+            : files.DeleteQuote(deletingItem.id, out error);
+        if (deleted) deleted = files.TrySave(out error);
 
         CloseDeletePopup();
+        LoadContent();
         RefreshContent();
 
-        statusText.text = "Content deleted successfully (test)";
+        statusText.text = deleted ? "Deleted" : error;
     }
 
     public void CloseDeletePopup()
