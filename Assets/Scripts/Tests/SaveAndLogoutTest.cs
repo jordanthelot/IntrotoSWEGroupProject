@@ -41,6 +41,16 @@ public class SaveAndLogoutTest : MonoBehaviour
         report.Record("No draft when no question is open", !ReflectionDraft.TryApply(none, "x", out _, out _));
         report.Record("No draft for a missing cycle", !ReflectionDraft.TryApply(null, "x", out _, out _));
 
+        report.Record("First launch starts a guest", QuickPlay.ShouldStartGuest(true, false, false));
+        report.Record("A cached session is restored, not replaced", !QuickPlay.ShouldStartGuest(true, true, false));
+        report.Record("Logging out keeps the Login screen", !QuickPlay.ShouldStartGuest(true, false, true));
+        report.Record("Quick play off keeps the Login screen", !QuickPlay.ShouldStartGuest(false, false, false));
+
+        string character = CharacterSelectionManager.SelectedCharacter;
+        CharacterSelectionManager.SelectedCharacter = "Duck";
+        report.Record("Chosen character is saved on the device", PlayerPrefs.GetString("mirror.character") == "Duck");
+        CharacterSelectionManager.SelectedCharacter = character;
+
         report.Summary();
     }
 

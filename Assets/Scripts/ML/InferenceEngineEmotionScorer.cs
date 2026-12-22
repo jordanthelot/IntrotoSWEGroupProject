@@ -17,8 +17,32 @@ public class InferenceEngineEmotionScorer : IEmotionScorer, IDisposable
         worker = new Worker(ModelLoader.Load(modelAsset), backend);
     }
 
+    private bool warmingUp;
+
+    //The first run is slow, so run it a few layers per frame to keep the game responsive
+    public System.Collections.IEnumerator WarmUp(int[] tokenIds, int layersPerFrame = 20)
+    {
+        int[] mask = new int[tokenIds.Length];
+        Array.Fill(mask, 1);
+        using Tensor<int> inputIds = new Tensor<int>(new TensorShape(1, tokenIds.Length), tokenIds);
+        using Tensor<int> attentionMask = new Tensor<int>(new TensorShape(1, tokenIds.Length), mask);
+        worker.SetInput("input_ids", inputIds);
+        worker.SetInput("attention_mask", attentionMask);
+
+        warmingUp = true;
+        System.Collections.IEnumerator layers = worker.ScheduleIterable();
+        int done = 0;
+        //A real classification cancels the warm-up: it warms the model itself
+        while (warmingUp && layers.MoveNext())
+        {
+            if (++done % layersPerFrame == 0) yield return null;
+        }
+        warmingUp = false;
+    }
+
     public float[] Score(int[] tokenIds)
     {
+        warmingUp = false;
         int length = tokenIds.Length;
         int[] mask = new int[length];
         for (int i = 0; i < length; i++)

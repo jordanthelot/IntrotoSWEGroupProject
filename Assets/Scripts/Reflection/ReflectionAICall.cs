@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -42,12 +43,33 @@ public class ReflectionAICall : MonoBehaviour
     private bool emotionLoadFailed;
     private List<FallbackQuote> fallbackQuotes;
 
-    //The first run of the model takes seconds, so do it while gameplay is loading instead of mid-question
-    private async void Start()
+    //The first run of the model takes seconds, so warm it up in small steps while the player is already moving
+    private IEnumerator Start()
     {
-        await Awaitable.NextFrameAsync(); // let the scene draw first
-        if (this == null) return; // the scene was closed before the next frame
-        ClassifyAnswers(new List<CheckpointQuestionData> { new CheckpointQuestionData { answerText = "ok" } });
+        yield return null; // let the scene draw first
+        // Read the large model file in the background; loading it below then finds it in memory
+        yield return Resources.LoadAsync(ReflectionMLLoader.ResourceFolder + "goemotions");
+        if (LoadEmotionModel())
+            yield return emotionScorer.WarmUp(new[] { RobertaTokenizer.StartTokenId, RobertaTokenizer.EndTokenId });
+    }
+
+    private bool LoadEmotionModel()
+    {
+        try
+        {
+            if (emotionAlgorithm == null && !emotionLoadFailed)
+            {
+                System.Diagnostics.Stopwatch loadTimer = System.Diagnostics.Stopwatch.StartNew();
+                emotionAlgorithm = ReflectionMLLoader.Load(out emotionScorer);
+                Debug.Log($"Emotion model loaded in {loadTimer.ElapsedMilliseconds} ms.");
+            }
+        }
+        catch (Exception ex)
+        {
+            emotionLoadFailed = true;
+            Debug.LogException(ex);
+        }
+        return emotionAlgorithm != null;
     }
 
     public async Task<ReflectionFeedbackData> GenerateFeedbackAsync(
@@ -165,13 +187,7 @@ public class ReflectionAICall : MonoBehaviour
     {
         try
         {
-            if (emotionAlgorithm == null && !emotionLoadFailed)
-            {
-                System.Diagnostics.Stopwatch loadTimer = System.Diagnostics.Stopwatch.StartNew();
-                emotionAlgorithm = ReflectionMLLoader.Load(out emotionScorer);
-                Debug.Log($"Emotion model loaded in {loadTimer.ElapsedMilliseconds} ms.");
-            }
-            if (emotionAlgorithm != null)
+            if (LoadEmotionModel())
             {
                 System.Diagnostics.Stopwatch classifyTimer = System.Diagnostics.Stopwatch.StartNew();
                 List<string> answers = questions.ConvertAll(question => question.answerText);
@@ -182,7 +198,6 @@ public class ReflectionAICall : MonoBehaviour
         }
         catch (Exception ex)
         {
-            emotionLoadFailed = emotionAlgorithm == null;
             Debug.LogException(ex);
         }
 
