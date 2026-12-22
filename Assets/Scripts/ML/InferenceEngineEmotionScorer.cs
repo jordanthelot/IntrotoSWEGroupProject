@@ -74,17 +74,22 @@ public static class ReflectionMLLoader
 {
     public const string ResourceFolder = "ReflectionML/";
 
+    // The 8-bit model made by Mirror > Compress Emotion Model, or the full-size one if that is all there is
+    public const string CompressedModel = ResourceFolder + "goemotions_u8";
+    public const string FullModel = ResourceFolder + "goemotions";
+
     //The scorer owns the model worker: dispose it when you're done with the algorithm
     public static MLAlgorithm Load(out InferenceEngineEmotionScorer scorer)
     {
         TextAsset vocab = Resources.Load<TextAsset>(ResourceFolder + "goemotions_vocab");
         TextAsset merges = Resources.Load<TextAsset>(ResourceFolder + "goemotions_merges");
         TextAsset labels = Resources.Load<TextAsset>(ResourceFolder + "goemotions_labels");
-        ModelAsset model = Resources.Load<ModelAsset>(ResourceFolder + "goemotions");
+        ModelAsset model = Resources.Load<ModelAsset>(CompressedModel);
+        if (model == null) model = Resources.Load<ModelAsset>(FullModel);
         if (vocab == null || merges == null || labels == null || model == null)
         {
             throw new InvalidOperationException("ReflectionML files are missing from Assets/Resources/ReflectionML. " +
-                                                "If goemotions.onnx is a small text file, run 'git lfs pull'.");
+                                                "Download the model into Assets/ModelSource and run Mirror > Compress Emotion Model.");
         }
 
         RobertaTokenizer tokenizer = RobertaTokenizer.FromText(vocab.text, merges.text);

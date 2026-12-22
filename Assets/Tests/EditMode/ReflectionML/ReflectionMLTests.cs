@@ -137,12 +137,15 @@ public class ReflectionMLTests
     public void Model_InUnity_MatchesPythonScores()
     {
         MLAlgorithm algorithm = RealAlgorithm();
+        // The 8-bit model's scores differ slightly from the full-size Python model's.
+        bool compressed = Resources.Load(ReflectionMLLoader.CompressedModel) != null;
+        double tolerance = compressed ? 0.07 : ScoreTolerance;
         foreach (FixtureAnswer answer in fixtures.answers)
         {
             float[] scores = algorithm.ScoreText(answer.text);
             for (int i = 0; i < scores.Length; i++)
             {
-                Assert.AreEqual(answer.scores[i], scores[i], ScoreTolerance,
+                Assert.AreEqual(answer.scores[i], scores[i], tolerance,
                                 $"{answer.questionId} {answer.kind}, label {fixtures.labels[i]}");
             }
         }

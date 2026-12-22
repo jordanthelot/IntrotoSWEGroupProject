@@ -123,3 +123,8 @@ __pycache__/
 
 # Local backend secrets
 /backend/.env
+# Emotion model files are too large for Git: download the model, then run Mirror > Compress Emotion Model
+/Assets/ModelSource/
+/Assets/ModelSource.meta
+/Assets/Resources/ReflectionML/goemotions.onnx*
+/Assets/Resources/ReflectionML/goemotions_u8.sentis*
