@@ -16,6 +16,7 @@ public class PersonalizationAndAdminTest : MonoBehaviour
     {
         Branching();
         Picking();
+        Tone();
         Admin();
         if (questionBankJson != null) RealBank(questionBankJson.text);
         report.Summary();
@@ -126,6 +127,37 @@ public class PersonalizationAndAdminTest : MonoBehaviour
         report.Record("Real QuestionBank.json loads and saves without losing questions",
             store.QuestionCount > 0 && again.QuestionCount == store.QuestionCount &&
             again.Bank.controlQuestionIds.Count == store.Bank.controlQuestionIds.Count);
+    }
+
+    // ---------- Emotional tone during gameplay ----------
+    private void Tone()
+    {
+        var bank = SmallBank();
+        int calls = 0, read = 0;
+        System.Func<List<CheckpointQuestionData>, ReflectionEmotionResult> sad = answers =>
+        {
+            calls++;
+            read = answers.Count;
+            return new ReflectionEmotionResult { overallValence = "negative" };
+        };
+
+        CheckpointCycleVars partial = FinishedCycle("a", "b", "c");
+        partial.stage = ReflectionStage.CollectingAnswers;
+        partial.questions.RemoveAt(2);
+        partial.questions[1].status = QuestionStatus.InProgress;
+        CheckpointCycleVars toned = ToneTailoring.WithTone(partial, sad);
+        report.Record("Tone reads only the answered questions", calls == 1 && read == 1);
+        report.Record("Partial tone is not stored on the cycle", ToneTailoring.HasTone(toned) && !ToneTailoring.HasTone(partial));
+
+        ResponseBranch branch = ResponseBranching.Build(toned, id => bank.Find(q => q.questionId == id));
+        QuestionDefinition next = PersonalizedQuestionPicker.Pick(bank, new[] { "q021", "q022" }, branch, null);
+        report.Record("A negative tone picks a support question", next != null && next.questionId == "q050");
+
+        ToneTailoring.WithTone(toned, sad);
+        report.Record("A known tone is not read again", calls == 1);
+
+        CheckpointCycleVars empty = new CheckpointCycleVars();
+        report.Record("No answers: the model is not run", ToneTailoring.WithTone(empty, sad) == empty && calls == 1);
     }
 
     private static List<QuestionDefinition> SmallBank()

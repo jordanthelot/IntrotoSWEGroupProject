@@ -288,14 +288,18 @@ public class ReflectionManager : MonoBehaviour
             {
                 selectedQuestion = questionBank.GetControlQuestion(index);
             }
-            // PBI 8/9 (Soni): the first question of every later cycle (the 4th, 7th, ...) follows up on
-            // the answers from the cycle that just finished.
-            if (selectedQuestion == null && startingNewCycle && index == 0)
+            // PBI 8/9 (Soni): from the second cycle on, each question follows up on the player's
+            // latest answers and their emotional tone. The first question of a cycle reads the
+            // cycle that just finished; the others read the answers given so far in this one.
+            if (selectedQuestion == null && nextCycleNumber > 1)
             {
-                ResponseBranch branch = ResponseBranching.Build(currentCycle, questionBank.GetQuestionById);
+                await Awaitable.NextFrameAsync(); // let the busy state draw before the model runs
+                CheckpointCycleVars source = ToneTailoring.WithTone(
+                    startingNewCycle ? currentCycle : updated, feedbackService.ClassifyAnswers);
+                ResponseBranch branch = ResponseBranching.Build(source, questionBank.GetQuestionById);
                 selectedQuestion = questionBank.GetPersonalizedQuestion(excludedQuestionIds, branch);
                 if (selectedQuestion != null)
-                    Debug.Log($"Personalized question {selectedQuestion.questionId} from topics: {string.Join(", ", branch.RankedTopics())}");
+                    Debug.Log($"Personalized question {selectedQuestion.questionId} for tone '{branch.valence}' from topics: {string.Join(", ", branch.RankedTopics())}");
             }
             //Otherwise, or if there are no control questions, pick a random unseen question
             if (selectedQuestion == null)
@@ -514,7 +518,10 @@ public class ReflectionManager : MonoBehaviour
         cycle.quoteId = feedback.quoteId;
         cycle.quoteText = feedback.quoteText;
         cycle.quoteAttribution = feedback.quotefrom;
-        cycle.emotion = feedback.emotion ?? new ReflectionEmotionResult();//filled only by the fallback
+        cycle.emotion = feedback.emotion ?? new ReflectionEmotionResult();//filled by the fallback
+        // AI feedback carries no emotion result, so read the tone on this device.
+        if (!ToneTailoring.HasTone(cycle))
+            cycle.emotion = feedbackService.ClassifyAnswers(cycle.questions);
         cycle.stage = ReflectionStage.AwaitingPlayerReflection;
     }
 
