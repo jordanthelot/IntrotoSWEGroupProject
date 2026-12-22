@@ -14,7 +14,7 @@ public class ReflectionFeedbackData
     public string quoteText;
     public string quotefrom;
     //What the ML algorithm read from the player's three answers (overall + per answer)
-    //Only filled by the fallback; the backend doesn't send it, so it stays empty for AI feedback
+    //Filled by the fallback; the backend doesn't send it, so ReflectionManager reads it on this device
     public ReflectionEmotionResult emotion = new ReflectionEmotionResult();
 }
 
@@ -36,11 +36,19 @@ public class ReflectionAICall : MonoBehaviour
     {
         public List<QuestionAnswerPayload> questions = new List<QuestionAnswerPayload>();
     }
-    //Fallback when the backend fails: the ML algorithm reads the answers on this device and picks a safe quote
+    //The ML algorithm reads answers on this device: it tailors questions and picks the fallback quote
     private MLAlgorithm emotionAlgorithm;
     private InferenceEngineEmotionScorer emotionScorer;
     private bool emotionLoadFailed;
     private List<FallbackQuote> fallbackQuotes;
+
+    //The first run of the model takes seconds, so do it while gameplay is loading instead of mid-question
+    private async void Start()
+    {
+        await Awaitable.NextFrameAsync(); // let the scene draw first
+        if (this == null) return; // the scene was closed before the next frame
+        ClassifyAnswers(new List<CheckpointQuestionData> { new CheckpointQuestionData { answerText = "ok" } });
+    }
 
     public async Task<ReflectionFeedbackData> GenerateFeedbackAsync(
         List<CheckpointQuestionData> questions
@@ -153,7 +161,7 @@ public class ReflectionAICall : MonoBehaviour
     }
 
     //Scores each answer on its own; any negative answer makes the overall result negative
-    private ReflectionEmotionResult ClassifyAnswers(List<CheckpointQuestionData> questions)
+    public ReflectionEmotionResult ClassifyAnswers(List<CheckpointQuestionData> questions)
     {
         try
         {
