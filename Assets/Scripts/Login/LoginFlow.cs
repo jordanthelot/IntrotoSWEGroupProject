@@ -71,6 +71,7 @@ public class LoginFlow : MonoBehaviour
 
     private void LoadNextScene()
     {
+        QuickPlay.LoggedOut = false;
         if (!Application.CanStreamedLevelBeLoaded(sceneAfterLogin))
         {
             Debug.LogError($"LoginFlow: scene '{sceneAfterLogin}' is not in File > Build Profiles scene list.");

@@ -4,7 +4,16 @@ using UnityEngine.SceneManagement;
 
 public class CharacterSelectionManager : MonoBehaviour
 {
-    public static string SelectedCharacter = "Capybara";
+    // Saved on this device, so a returning player keeps their character without picking again.
+    public static string SelectedCharacter
+    {
+        get => PlayerPrefs.GetString("mirror.character", "Capybara");
+        set
+        {
+            PlayerPrefs.SetString("mirror.character", value);
+            PlayerPrefs.Save();
+        }
+    }
 
     public void SelectCapybara()
     {

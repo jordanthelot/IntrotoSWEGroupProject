@@ -22,6 +22,11 @@ public class SessionRestorer : MonoBehaviour
     [Tooltip("Seconds to wait for Unity Services to finish initializing.")]
     [SerializeField] private float initTimeoutSeconds = 10f;
 
+    [Tooltip("Go straight to gameplay on launch. A first-time player is signed in as a guest.")]
+    [SerializeField] private bool quickPlay = true;
+
+    [SerializeField] private string quickPlayScene = "Gameplay";
+
     // Only try once per app launch. Amber's LogoutButton loads the Login scene directly;
     // without this flag, returning to Login while signed in would bounce straight back
     // to MainMenu.
@@ -49,14 +54,17 @@ public class SessionRestorer : MonoBehaviour
                 return;
             }
 
-            if (!auth.SessionTokenExists)
+            bool hasSession = auth.SessionTokenExists;
+            bool startGuest = QuickPlay.ShouldStartGuest(quickPlay, hasSession, QuickPlay.LoggedOut);
+            if (!hasSession && !startGuest)
             {
                 Debug.Log("SessionRestorer: no cached session. Player must log in.");
                 return;
             }
 
-            await auth.SignInAnonymouslyAsync(); // restores the cached player only
-            Debug.Log($"SessionRestorer: session restored for {auth.PlayerId}.");
+            // Restores the cached player, or creates a guest player when there is none.
+            await auth.SignInAnonymouslyAsync();
+            Debug.Log($"SessionRestorer: {(hasSession ? "session restored" : "guest started")} for {auth.PlayerId}.");
             LoadNextScene();
         }
         catch (AuthenticationException ex)
@@ -101,11 +109,13 @@ public class SessionRestorer : MonoBehaviour
 
     private void LoadNextScene()
     {
-        if (!Application.CanStreamedLevelBeLoaded(sceneAfterRestore))
+        QuickPlay.LoggedOut = false;
+        string scene = quickPlay ? quickPlayScene : sceneAfterRestore;
+        if (!Application.CanStreamedLevelBeLoaded(scene))
         {
-            Debug.LogError($"SessionRestorer: scene '{sceneAfterRestore}' is not in File > Build Profiles scene list.");
+            Debug.LogError($"SessionRestorer: scene '{scene}' is not in File > Build Profiles scene list.");
             return;
         }
-        SceneManager.LoadScene(sceneAfterRestore);
+        SceneManager.LoadScene(scene);
     }
 }

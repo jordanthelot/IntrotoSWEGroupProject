@@ -41,6 +41,7 @@ public class LogoutController : MonoBehaviour
 
             Time.timeScale = 1f;
 
+            QuickPlay.LoggedOut = true;
             Debug.Log("Player successfully logged out.");
 
             SceneManager.LoadScene("Login");
