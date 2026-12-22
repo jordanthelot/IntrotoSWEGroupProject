@@ -21,7 +21,12 @@ public class MainMenuController : MonoBehaviour
 
     public void Play() => Load(gameSceneName, "Game");
     public void OpenReflectionHistory() => Load(reflectionHistorySceneName, "Reflection History");
-    public void OpenAccount() => Load(accountSceneName, "Account");
+    public void OpenAccount()
+    {
+        // There is no account scene, so show a panel unless one is set in the Inspector.
+        if (string.IsNullOrWhiteSpace(accountSceneName)) AccountPanel.Show();
+        else Load(accountSceneName, "Account");
+    }
 
     private void Load(string sceneName, string label)
     {
