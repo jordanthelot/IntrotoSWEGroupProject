@@ -35,6 +35,10 @@ The project is being developed with features including:
 
 Additional gameplay and wellness features will be added throughout development.
 
+## Emotion Model Pipeline
+
+Player answers are read by an on-device RoBERTa model. A Docker container downloads it and prepares it for Unity: see [ML/README.md](ML/README.md) for how to run it, why we use Docker and the tradeoffs.
+
 ## Technologies
 
 **Game Engine:** Unity  
