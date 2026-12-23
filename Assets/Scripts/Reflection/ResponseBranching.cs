@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 // PBI 8 (Soni): response-based branching structure.
 // Reads a finished cycle (its three questions and the player's answers) and decides which
@@ -44,10 +45,10 @@ public static class ResponseBranching
     public static readonly Dictionary<string, string[]> Keywords = new Dictionary<string, string[]>
     {
         { "habits",              new[] { "habit", "always", "every day", "automatic", "without thinking", "routine", "hours" } },
-        { "mood",                new[] { "sad", "anxious", "stressed", "lonely", "tired", "bored", "happy", "upset", "drained" } },
-        { "comparison",          new[] { "compare", "comparing", "jealous", "envy", "better than", "perfect", "everyone else" } },
+        { "mood",                new[] { "sad", "sadness", "unhappy", "anxious", "stressed", "lonely", "loneliness", "tired", "bored", "happy", "upset", "drained" } },
+        { "comparison",          new[] { "compare", "comparing", "jealous", "jealousy", "envy", "envious", "better than", "perfect", "everyone else" } },
         { "relationships",       new[] { "friend", "friends", "family", "partner", "people i know" } },
-        { "offline_life",        new[] { "outside", "offline", "in person", "hobby", "exercise", "sleep", "school", "work" } },
+        { "offline_life",        new[] { "outside", "offline", "in person", "hobby", "hobbies", "exercise", "sleep", "school", "work" } },
         { "balance",             new[] { "too much", "waste", "wasted", "balance", "cut back", "less time" } },
         { "boundaries",          new[] { "limit", "turn off", "delete the app", "notifications", "screen time" } },
         { "motivation",          new[] { "boredom", "distract", "escape", "avoid", "procrastinate" } },
@@ -79,7 +80,7 @@ public static class ResponseBranching
             string answer = (answered.answerText ?? "").ToLowerInvariant();
             foreach (KeyValuePair<string, string[]> entry in Keywords)
                 foreach (string word in entry.Value)
-                    if (answer.Contains(word))
+                    if (HasWord(answer, word))
                     {
                         Add(branch, entry.Key, KeywordWeight);
                         break; // one hit per topic per answer
@@ -94,6 +95,12 @@ public static class ResponseBranching
             foreach (string topic in HealthyUseTopics) Add(branch, topic, EmotionWeight);
 
         return branch;
+    }
+
+    // Whole words only, so "compost" is not "post"; common endings still count ("posts", "comparing" is listed)
+    private static bool HasWord(string answer, string word)
+    {
+        return Regex.IsMatch(answer, @"\b" + Regex.Escape(word) + @"(s|es|d|ed|ing)?\b");
     }
 
     private static void Add(ResponseBranch branch, string topic, int weight)

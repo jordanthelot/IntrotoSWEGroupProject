@@ -5,7 +5,7 @@ using UnityEngine;
 //   - Branching reads question topics, answer words and the ML emotion result.
 //   - The personalized question follows those topics and never repeats a used question.
 //   - Admin content: load, view, add, edit, delete, and save back without losing fields.
-// How to run: add this to an empty GameObject, assign QuestionBank.json, press Play, read the Console.
+// How to run: open Assets/Scenes/Tests/PersonalizationAndAdminTests and press Play. Read the Console.
 public class PersonalizationAndAdminTest : MonoBehaviour
 {
     [SerializeField] private TextAsset questionBankJson;
@@ -32,6 +32,10 @@ public class PersonalizationAndAdminTest : MonoBehaviour
         report.Record("Branch counts the answered questions' topics", b.WeightOf("mood") >= ResponseBranching.QuestionTagWeight);
         report.Record("Answer words add topics (compare -> comparison)", b.WeightOf("comparison") >= ResponseBranching.KeywordWeight);
         report.Record("Answer words add topics (influencers -> content_and_influence)", b.WeightOf("content_and_influence") >= ResponseBranching.KeywordWeight);
+        ResponseBranch lookalikes = ResponseBranching.Build(FinishedCycle("compost heap", "my network", "a showcase"), id => null);
+        report.Record("Words inside other words add nothing", lookalikes.topicWeights.Count == 0, string.Join(",", lookalikes.RankedTopics()));
+        ResponseBranch endings = ResponseBranching.Build(FinishedCycle("my habits", "I was distracted", "sleeping"), id => null);
+        report.Record("Common word endings still match", endings.WeightOf("habits") > 0 && endings.WeightOf("motivation") > 0 && endings.WeightOf("offline_life") > 0);
         report.Record("No emotion result: no support topics", b.WeightOf("support") == 0 && b.valence == "");
 
         cycle.emotion = new ReflectionEmotionResult { overallValence = "negative" };

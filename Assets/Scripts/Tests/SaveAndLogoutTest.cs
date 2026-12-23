@@ -5,7 +5,7 @@ using UnityEngine;
 //     JSON round trip Cloud Save uses. Nothing else about the cycle changes.
 // The full quit, restart and load check needs a real account: see the manual steps in the PR notes.
 //
-// How to run: add this to an empty GameObject in an empty scene, press Play, read the Console.
+// How to run: open Assets/Scenes/Tests/SaveAndLogoutTests and press Play. Read the Console.
 public class SaveAndLogoutTest : MonoBehaviour
 {
     private readonly TestReport report = new TestReport("SaveAndLogoutTest");
