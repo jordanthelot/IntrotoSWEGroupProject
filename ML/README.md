@@ -46,3 +46,5 @@ model scores in the test data matched within 0.000001.
 | One command for the export | Compressing the model is still a manual step in Unity |
 
 The game itself does not use Docker. The model runs inside Unity on the player's device.
+
+How much the compression saves and costs, and how it was checked: [MEASUREMENTS.md](MEASUREMENTS.md).
