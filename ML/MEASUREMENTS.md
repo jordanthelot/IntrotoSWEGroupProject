@@ -16,7 +16,7 @@ then **Mirror > Compare Emotion Models**
 | | Full size | 8-bit |
 |---|---|---|
 | File size | 499 MB | 125 MB (75% smaller) |
-| Median time per answer (three runs) | 12.7 to 13.1 ms | 21.1 to 21.6 ms |
+| Median time per answer (three runs) | 12.5 to 13.1 ms | 21.1 to 21.9 ms |
 
 - Same tone (positive, neutral or negative) for 60 of 60 sentences.
 - Same top emotion for 59 of 60.
