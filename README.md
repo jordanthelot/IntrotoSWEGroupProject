@@ -37,7 +37,7 @@ Additional gameplay and wellness features will be added throughout development.
 
 ## Emotion Model Pipeline
 
-Player answers are read by an on-device RoBERTa model. A Docker container downloads it and prepares it for Unity: see [ML/README.md](ML/README.md) for how to run it, why we use Docker and the tradeoffs.
+Player answers are read by an on-device RoBERTa model. A Docker container downloads it and prepares it for Unity: see [ML/README.md](ML/README.md) for how to run it, why we use Docker and the tradeoffs. The model size, speed and time-to-play numbers, and how they were measured, are in [ML/MEASUREMENTS.md](ML/MEASUREMENTS.md).
 
 ## Technologies
 
@@ -121,6 +121,14 @@ Clone the repository:
 git clone https://github.com/jordanthelot/IntrotoSWEGroupProject.git
 ```
 
+The emotion model is too large for GitHub, so build it once before playing. This needs
+[Docker](ML/README.md) running. From the cloned folder:
+
+```bash
+docker build -t mirror-model ML
+docker run --rm -v "$PWD":/repo mirror-model
+```
+
 Then:
 
 1. Open **Unity Hub**.
@@ -129,8 +137,9 @@ Then:
 4. Select the Unity project folder.
 5. Open the project using the appropriate Unity Editor version.
 6. Allow Unity to import and generate the required project files.
-7. Open the main game scene.
-8. Press **Play** in the Unity Editor to run the game.
+7. Run **Mirror > Compress Emotion Model** from the menu bar.
+8. Open the main game scene.
+9. Press **Play** in the Unity Editor to run the game.
 
 ## Contributing
 
