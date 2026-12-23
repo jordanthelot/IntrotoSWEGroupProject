@@ -48,7 +48,9 @@ public class ReflectionAICall : MonoBehaviour
     {
         yield return null; // let the scene draw first
         // Read the large model file in the background; loading it below then finds it in memory
-        yield return Resources.LoadAsync(ReflectionMLLoader.CompressedModel);
+        ResourceRequest compressed = Resources.LoadAsync(ReflectionMLLoader.CompressedModel);
+        yield return compressed;
+        if (compressed.asset == null) yield return Resources.LoadAsync(ReflectionMLLoader.FullModel);
         if (LoadEmotionModel())
             yield return emotionScorer.WarmUp(new[] { RobertaTokenizer.StartTokenId, RobertaTokenizer.EndTokenId });
     }
