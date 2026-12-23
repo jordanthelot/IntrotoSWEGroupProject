@@ -33,7 +33,36 @@ public class ReflectionUIManager : MonoBehaviour
     private void Awake()
     {
         BuildMissingControls();
+        FitQuestionText();
         reflectionPanel.SetActive(false);
+    }
+
+    // Long AI feedback used to be cut off below the box. Shrink the text to fit instead;
+    // short questions keep the size set in the scene.
+    private void FitQuestionText()
+    {
+        TMP_Text text = reflectionQuestionText;
+        if (text == null) return;
+
+        text.fontSizeMax = text.fontSize;
+        text.fontSizeMin = 12f;
+        text.enableAutoSizing = true;
+
+        ScrollRect scroll = text.GetComponentInParent<ScrollRect>(true);
+        if (scroll == null || scroll.content == null) return;
+
+        foreach (ContentSizeFitter fitter in scroll.GetComponentsInChildren<ContentSizeFitter>(true))
+            fitter.enabled = false;
+        foreach (RectTransform rect in new[] { scroll.content, text.rectTransform })
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+        scroll.vertical = false;
+        if (scroll.verticalScrollbar != null)
+            scroll.verticalScrollbar.gameObject.SetActive(false);
     }
 
     private const string SaveDraftName = "SaveDraftButton";
