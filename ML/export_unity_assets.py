@@ -1,7 +1,7 @@
 """Export the GoEmotions model, tokenizer data and test fixtures for Unity.
 
 Writes:
-  Assets/Resources/ReflectionML/goemotions.onnx          (the model, tracked with Git LFS)
+  Assets/ModelSource/goemotions.onnx                     (the model; then run Mirror > Compress Emotion Model)
   Assets/Resources/ReflectionML/goemotions_vocab.txt     (one token per line; line number = token id)
   Assets/Resources/ReflectionML/goemotions_merges.txt    (BPE merge rules, highest priority first)
   Assets/Resources/ReflectionML/goemotions_labels.txt    (the 28 emotion labels in output order)
@@ -42,7 +42,8 @@ def main():
     model = GoEmotionsModel(MODEL_DIR)
     model.tokenizer.no_padding()  # Unity sends unpadded input; the attention mask makes padding irrelevant
     write_lines(RESOURCES / "goemotions_labels.txt", model.labels)
-    shutil.copyfile(MODEL_DIR / "model.onnx", RESOURCES / "goemotions.onnx")
+    (REPO / "Assets" / "ModelSource").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(MODEL_DIR / "model.onnx", REPO / "Assets" / "ModelSource" / "goemotions.onnx")
 
     data = json.loads((HERE / "test_answers.json").read_text(encoding="utf-8"))
     questions = data["questions"]
